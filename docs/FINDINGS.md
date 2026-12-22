@@ -213,14 +213,6 @@ List capacity is ignored the same way.
 A decoded value is also never checked against the image's own range: `integer(0, 100)` on a 1-byte wire can decode as 200.
 **Promote as:** reconciliation.md §7 stage 3 (validation seams, integer domains).
 
-## ppl: an unbounded list gets a 1-byte count prefix, unchecked
-
-**Status:** open. `src/codecs/components/binary-rules.ts`'s `countPrefixWidth`.
-With no `capacity`, the default binary list rules size the count prefix as if capacity were 255.
-Nothing checks the count against it: `write` goes through `DataView.setUint8`, which wraps.
-A 300-element list encodes as count 44 followed by all 300 elements; decode reads 44 and misreads the rest.
-**Promote as:** a variable-length count for unbounded lists, and reconciliation.md §5.2's validation seam for lengths.
-
 ## ppl: no iterator can be placed a runtime distance from the stream's end
 
 **Status:** open. ppl/docs/codec-extension.md §3.1.
@@ -228,3 +220,11 @@ No op yields the bytes remaining; `HAS_NEXT` says only whether one more byte exi
 `SEEK`'s delta is a literal, so no runtime count moves an iterator either.
 A trailing tag with no length field before it (Modbus RTU's CRC) is therefore inexpressible: `ABSORB`'s `end` can't be put the tag's length short of the end.
 **Promote as:** a remaining-length op and a `SEEK` by `acc`, in the codec extension's spare bytes 222–224.
+
+## ppl: a type used as a list element cannot be reused after that list
+
+**Status:** open, reproduced. `src/core/projection.ts`'s `resolve`, with the bulk list-of-integer rules in `src/codecs/components/binary-rules.ts`.
+`struct({l: list(u8), t: u8})` fails to build: "node 2 was absorbed into an enclosing rule's own multi-node match".
+The same fields in the other order build, and so do two separate `integer(0, 255)` values.
+The shared `u8` constant is one graph node, and the bulk rule claims it before the plain field asks for it.
+**Promote as:** let an absorbed node still resolve on its own when something else reaches it.
