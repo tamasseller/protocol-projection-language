@@ -221,10 +221,10 @@ No op yields the bytes remaining; `HAS_NEXT` says only whether one more byte exi
 A trailing tag with no length field before it (Modbus RTU's CRC) is therefore inexpressible: `ABSORB`'s `end` can't be put the tag's length short of the end.
 **Promote as:** a remaining-length op and a `SEEK` by `acc`, in the codec extension's spare bytes 222–224.
 
-## ppl: a type used as a list element cannot be reused after that list
+## ppl: `named` renames the type it is given
 
-**Status:** open, reproduced. `src/core/projection.ts`'s `resolve`, with the bulk list-of-integer rules in `src/codecs/components/binary-rules.ts`.
-`struct({l: list(u8), t: u8})` fails to build: "node 2 was absorbed into an enclosing rule's own multi-node match".
-The same fields in the other order build, and so do two separate `integer(0, 255)` values.
-The shared `u8` constant is one graph node, and the bulk rule claims it before the plain field asks for it.
-**Promote as:** let an absorbed node still resolve on its own when something else reaches it.
+**Status:** open, reproduced. `src/core/metamodel.ts`'s `named`.
+It writes the name onto the object passed in and returns that same object.
+`named("Status", u8)` then `named("Channel", u8)` leaves both, and the exported `u8` itself, named `Channel`, with no error.
+Recursive types refer to themselves by object identity, so a copy must not break that.
+**Promote as:** make `named` return a named copy.
